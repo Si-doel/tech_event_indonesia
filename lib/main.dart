@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'presentation/screens/home_screen.dart';
+
+import 'package:provider/provider.dart';
+
+import 'presentation/providers/post_provider.dart';
 
 void main() {
-  runApp(const TechEventApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => PostProvider(),
+      child: const TechEventApp(),
+    ),
+  );
 }
 
 class TechEventApp extends StatelessWidget {

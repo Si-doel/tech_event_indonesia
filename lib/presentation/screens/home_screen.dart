@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../widgets/custom_card.dart';
 import 'detail_screen.dart';
+import 'add_post_screen.dart';
+import 'cache_status_screen.dart';
+import '../widgets/connection_status.dart';
+
+import 'package:provider/provider.dart';
+
+import '../providers/post_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -104,6 +111,45 @@ class _HomeScreenState extends State<HomeScreen> {
               const Text(
                 'Temukan event teknologi menarik untukmu.',
                 style: TextStyle(fontSize: 13, color: Colors.black54),
+              ),
+
+              const SizedBox(height: 18),
+
+              // STATUS KONEKSI
+              const ConnectionStatus(isOnline: true),
+
+              const SizedBox(height: 16),
+
+              // MENU TAMBAHAN
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: openAddPost,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Tambah Informasi'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF6558D3),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  IconButton(
+                    onPressed: openCacheStatus,
+                    icon: const Icon(Icons.storage),
+                    tooltip: 'Status Cache',
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF6558D3),
+                      padding: const EdgeInsets.all(14),
+                    ),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 22),
@@ -313,6 +359,51 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PostProvider>().loadPosts();
+    });
+  }
+
+  void openAddPost() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddPostScreen(
+          onSubmit: (title, body) {
+            return context.read<PostProvider>().addPost(
+              title: title,
+              body: body,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  void openCacheStatus() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          return Consumer<PostProvider>(
+            builder: (context, provider, child) {
+              return CacheStatusScreen(
+                isOnline: provider.isOnline,
+                cachedPostsCount: provider.cachedPostsCount,
+                pendingPostsCount: provider.pendingPostsCount,
+                lastSync: provider.lastSync,
+              );
+            },
+          );
+        },
       ),
     );
   }
