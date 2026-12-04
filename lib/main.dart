@@ -4,12 +4,23 @@ import 'presentation/screens/home_screen.dart';
 
 import 'package:provider/provider.dart';
 
+import 'data/datasources/post_local_data_source.dart';
+import 'data/datasources/post_remote_data_source.dart';
+import 'data/repositories/post_repository_impl.dart';
 import 'presentation/providers/post_provider.dart';
 
 void main() {
+  final localDataSource = PostLocalDataSource();
+  final repository = PostRepositoryImpl(
+    remote: PostRemoteDataSource(),
+    local: localDataSource,
+  );
+
   runApp(
     ChangeNotifierProvider(
-      create: (_) => PostProvider(),
+      create: (_) =>
+          PostProvider(repository: repository, localDataSource: localDataSource)
+            ..initialize(),
       child: const TechEventApp(),
     ),
   );

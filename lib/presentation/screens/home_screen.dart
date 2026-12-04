@@ -116,7 +116,31 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 18),
 
               // STATUS KONEKSI
-              const ConnectionStatus(isOnline: true),
+              Consumer<PostProvider>(
+                builder: (context, provider, _) {
+                  return Row(
+                    children: [
+                      ConnectionStatus(isOnline: provider.isOnline),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: provider.isLoading
+                            ? null
+                            : () => provider.loadPosts(),
+                        icon: provider.isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.refresh),
+                        tooltip: 'Perbarui data API',
+                      ),
+                    ],
+                  );
+                },
+              ),
 
               const SizedBox(height: 16),
 
@@ -260,6 +284,124 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
+              ),
+
+              const SizedBox(height: 28),
+
+              const Text(
+                'Data API / Cache',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF20243A),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Consumer<PostProvider>(
+                builder: (context, provider, _) {
+                  if (provider.isLoading && provider.posts.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator(),
+                      ),
+                    );
+                  }
+
+                  if (provider.errorMessage != null) {
+                    final cacheMessage =
+                        provider.errorMessage!.contains('cache') ||
+                        provider.errorMessage!.contains('lokal');
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: cacheMessage
+                                ? Colors.orange.shade50
+                                : Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            provider.errorMessage!,
+                            style: TextStyle(
+                              color: cacheMessage
+                                  ? Colors.orange.shade900
+                                  : Colors.red.shade900,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+              Consumer<PostProvider>(
+                builder: (context, provider, _) {
+                  if (provider.posts.isEmpty) {
+                    return const Text(
+                      'Belum ada data. Tarik data melalui tombol refresh.',
+                      style: TextStyle(color: Colors.black54),
+                    );
+                  }
+                  return Column(
+                    children: provider.posts.take(10).map((post) {
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: const Color(0xFFEFEDFF),
+                              child: Text(
+                                '${post.id}',
+                                style: const TextStyle(
+                                  color: Color(0xFF6558D3),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    post.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    post.body,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.black54,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
               ),
 
               const SizedBox(height: 28),

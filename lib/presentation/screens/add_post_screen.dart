@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AddPostScreen extends StatefulWidget {
-  final Future<void> Function(String title, String body)? onSubmit;
+  final Future<bool> Function(String title, String body)? onSubmit;
 
   const AddPostScreen({super.key, this.onSubmit});
 
@@ -33,7 +33,7 @@ class _AddPostScreenState extends State<AddPostScreen> {
 
     try {
       if (widget.onSubmit != null) {
-        await widget.onSubmit!(
+        final sentOnline = await widget.onSubmit!(
           _titleController.text.trim(),
           _bodyController.text.trim(),
         );
@@ -41,7 +41,13 @@ class _AddPostScreenState extends State<AddPostScreen> {
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Informasi berhasil dikirim.')),
+          SnackBar(
+            content: Text(
+              sentOnline
+                  ? 'Informasi berhasil dikirim.'
+                  : 'Informasi disimpan dalam antrean offline.',
+            ),
+          ),
         );
 
         Navigator.pop(context, true);
