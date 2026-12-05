@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/post_provider.dart';
 
 class AddPostScreen extends StatefulWidget {
-  final Future<bool> Function(String title, String body)? onSubmit;
-
-  const AddPostScreen({super.key, this.onSubmit});
+  const AddPostScreen({super.key});
 
   @override
   State<AddPostScreen> createState() => _AddPostScreenState();
@@ -11,11 +12,11 @@ class AddPostScreen extends StatefulWidget {
 
 class _AddPostScreenState extends State<AddPostScreen> {
   final _formKey = GlobalKey<FormState>();
-
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
+  bool _isSubmitting = false;
 
-  bool isSubmitting = false;
+  static const Color _primary = Color(0xFF6558D3);
 
   @override
   void dispose() {
@@ -24,52 +25,36 @@ class _AddPostScreenState extends State<AddPostScreen> {
     super.dispose();
   }
 
-  Future<void> submitPost() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate() || _isSubmitting) return;
 
-    setState(() {
-      isSubmitting = true;
-    });
+    setState(() => _isSubmitting = true);
+    final provider = context.read<PostProvider>();
+    final sent = await provider.addPost(
+      title: _titleController.text.trim(),
+      body: _bodyController.text.trim(),
+    );
 
-    try {
-      if (widget.onSubmit != null) {
-        final sentOnline = await widget.onSubmit!(
-          _titleController.text.trim(),
-          _bodyController.text.trim(),
-        );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
 
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              sentOnline
-                  ? 'Informasi berhasil dikirim.'
-                  : 'Informasi disimpan dalam antrean offline.',
-            ),
-          ),
-        );
-
-        Navigator.pop(context, true);
-      } else {
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Form valid. API belum dihubungkan.')),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Terjadi kesalahan: $e')));
-    } finally {
-      if (mounted) {
-        setState(() {
-          isSubmitting = false;
-        });
-      }
+    if (sent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Post berhasil dikirim ke JSONPlaceholder.')),
+      );
+      Navigator.pop(context, true);
+      return;
     }
+
+    final message = provider.errorMessage ?? 'Post belum berhasil dikirim.';
+    final queued = message.toLowerCase().contains('antrean');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: queued ? Colors.orange.shade800 : Colors.red.shade700,
+      ),
+    );
+    if (queued) Navigator.pop(context, true);
   }
 
   @override
@@ -77,114 +62,89 @@ class _AddPostScreenState extends State<AddPostScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
-        title: const Text(
-          'Tambah Informasi Event',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF20243A),
-          ),
-        ),
+        title: const Text('Tambah Post API'),
         backgroundColor: const Color(0xFFF5F7FB),
+        foregroundColor: const Color(0xFF20243A),
+        elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Informasi Baru',
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF20243A),
-                ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'Buat Post Baru',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF20243A),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Tambahkan informasi atau pengumuman event teknologi.',
-                style: TextStyle(color: Colors.black54, fontSize: 13),
-              ),
-              const SizedBox(height: 24),
-
-              const Text(
-                'Judul',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _titleController,
-                decoration: InputDecoration(
-                  hintText: 'Masukkan judul informasi',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Judul wajib diisi.';
-                  }
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 20),
-
-              const Text(
-                'Deskripsi',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _bodyController,
-                maxLines: 6,
-                decoration: InputDecoration(
-                  hintText: 'Masukkan deskripsi informasi',
-                  alignLabelWithHint: true,
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Deskripsi wajib diisi.';
-                  }
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 28),
-
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: isSubmitting ? null : submitPost,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6558D3),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: isSubmitting
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Kirim Informasi',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Data akan dikirim ke JSONPlaceholder menggunakan method POST. Jika offline, data disimpan dalam antrean.',
+              style: TextStyle(color: Colors.black54, height: 1.5),
+            ),
+            const SizedBox(height: 24),
+            TextFormField(
+              controller: _titleController,
+              textInputAction: TextInputAction.next,
+              decoration: _decoration('Title', 'Masukkan judul post'),
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? 'Judul wajib diisi.'
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _bodyController,
+              minLines: 5,
+              maxLines: 8,
+              decoration: _decoration('Body', 'Masukkan isi post'),
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? 'Isi post wajib diisi.'
+                  : null,
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton.icon(
+                onPressed: _isSubmitting ? null : _submit,
+                icon: _isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
                         ),
+                      )
+                    : const Icon(Icons.send),
+                label: Text(_isSubmitting ? 'Mengirim...' : 'Kirim Post'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  InputDecoration _decoration(String label, String hint) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE1E3EC)),
       ),
     );
   }

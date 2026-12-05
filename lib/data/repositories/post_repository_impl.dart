@@ -11,7 +11,17 @@ class PostRepositoryImpl implements PostRepository {
 
   @override
   Future<List<Post>> getPosts() async {
-    final posts = await remote.getPosts();
+    final remotePosts = await remote.getPosts();
+    final cachedPosts = await local.getPosts();
+    final remoteIds = remotePosts.map((post) => post.id).toSet();
+
+    // JSONPlaceholder hanya mensimulasikan POST dan tidak menyimpan data baru.
+    // Karena itu, pertahankan hasil POST lokal yang tidak ada pada respons GET.
+    final locallyCreatedPosts = cachedPosts
+        .where((post) => !remoteIds.contains(post.id))
+        .toList();
+    final posts = [...locallyCreatedPosts, ...remotePosts];
+
     await local.cachePosts(posts);
     await local.setLastSync(DateTime.now());
     return posts;

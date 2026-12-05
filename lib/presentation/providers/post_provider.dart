@@ -21,6 +21,7 @@ class PostProvider extends ChangeNotifier {
 
   final List<Post> _posts = [];
   bool _isLoading = false;
+  bool _isSyncing = false;
   bool _isOnline = true;
   String? _errorMessage;
   int _pendingPostsCount = 0;
@@ -72,6 +73,11 @@ class PostProvider extends ChangeNotifier {
     final pending = await repository.getPendingPosts();
     _pendingPostsCount = pending.length;
     _lastSync = await localDataSource.getLastSync();
+  }
+
+  Future<void> refreshPendingCount() async {
+    _pendingPostsCount = (await repository.getPendingPosts()).length;
+    notifyListeners();
   }
 
   Future<void> loadPosts() async {
@@ -134,8 +140,8 @@ class PostProvider extends ChangeNotifier {
     } catch (error) {
       await repository.queuePost(title: title, body: body);
       _pendingPostsCount = (await repository.getPendingPosts()).length;
-      _errorMessage = 'Pengiriman gagal. Data disimpan dalam antrean offline.';
-      rethrow;
+      _errorMessage = 'Pengiriman gagal. Data disimpan dalam antrean sinkronisasi.';
+      return false;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -143,30 +149,43 @@ class PostProvider extends ChangeNotifier {
   }
 
   Future<void> syncPendingPosts() async {
-    final pending = await repository.getPendingPosts();
-    if (pending.isEmpty) return;
+    if (_isSyncing || !_isOnline) return;
 
-    final remaining = <Map<String, dynamic>>[];
-    for (final item in pending) {
-      try {
-        await repository.createPost(
+    _isSyncing = true;
+    try {
+      final pending = await repository.getPendingPosts();
+      if (pending.isEmpty) {
+        _pendingPostsCount = 0;
+        return;
+      }
+
+      final remaining = <Map<String, dynamic>>[];
+      for (final item in pending) {
+        try {
+          final created = await repository.createPost(
+            title: item['title'].toString(),
+            body: item['body'].toString(),
+          );
+          // Hasil POST antrean tetap ditampilkan pada halaman Placeholder Posts.
+          _posts.removeWhere((post) => post.id == created.id);
+          _posts.insert(0, created);
+        } catch (_) {
+          remaining.add(item);
+        }
+      }
+
+      await repository.clearPendingPosts();
+      for (final item in remaining) {
+        await repository.queuePost(
           title: item['title'].toString(),
           body: item['body'].toString(),
         );
-      } catch (_) {
-        remaining.add(item);
       }
+      _pendingPostsCount = remaining.length;
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
     }
-
-    await repository.clearPendingPosts();
-    for (final item in remaining) {
-      await repository.queuePost(
-        title: item['title'].toString(),
-        body: item['body'].toString(),
-      );
-    }
-    _pendingPostsCount = remaining.length;
-    notifyListeners();
   }
 
   void setConnectionStatus(bool online) {

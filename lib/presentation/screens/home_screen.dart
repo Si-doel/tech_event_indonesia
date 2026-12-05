@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-
-import '../widgets/custom_card.dart';
-import 'detail_screen.dart';
-import 'add_post_screen.dart';
-import 'cache_status_screen.dart';
-import '../widgets/connection_status.dart';
-
 import 'package:provider/provider.dart';
 
-import '../providers/post_provider.dart';
+import '../../domain/entities/event.dart';
+
+import '../providers/event_provider.dart';
+
+import '../widgets/custom_card.dart';
+
+import 'detail_screen.dart';
+import 'add_edit_event_screen.dart';
+import 'placeholder_posts_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,39 +20,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
-
-  final List<Map<String, dynamic>> events = [
-    {
-      'title': 'Seminar Teknologi AI 2026',
-      'category': 'Seminar',
-      'price': 'Gratis',
-      'status': 'Pendaftaran Dibuka',
-      'date': '25 November 2026',
-      'location': 'Auditorium Kampus',
-      'image':
-          'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800',
-    },
-    {
-      'title': 'Workshop UI/UX Design',
-      'category': 'Workshop',
-      'price': 'Rp50.000',
-      'status': 'Berbayar',
-      'date': '28 November 2026',
-      'location': 'Lab Komputer',
-      'image':
-          'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800',
-    },
-    {
-      'title': 'TechTalk Cyber Security',
-      'category': 'Talkshow',
-      'price': 'Gratis',
-      'status': 'Pendaftaran Dibuka',
-      'date': '5 Desember 2026',
-      'location': 'Ruang Seminar',
-      'image':
-          'https://images.unsplash.com/photo-1516321165247-4aa89a48be28?w=800',
-    },
-  ];
 
   String selectedCategory = 'Semua';
   String searchQuery = '';
@@ -66,11 +34,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final eventProvider = context.watch<EventProvider>();
+    final events = eventProvider.events;
+
     final filteredEvents = events.where((event) {
       final matchesCategory =
-          selectedCategory == 'Semua' || event['category'] == selectedCategory;
+          selectedCategory == 'Semua' || event.category == selectedCategory;
 
-      final matchesSearch = event['title'].toString().toLowerCase().contains(
+      final matchesSearch = event.title.toLowerCase().contains(
         searchQuery.toLowerCase(),
       );
 
@@ -85,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // HEADER
               const Text(
                 'DISCOVER',
                 style: TextStyle(
@@ -109,75 +81,58 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 8),
 
               const Text(
-                'Temukan event teknologi menarik untukmu.',
+                'Temukan dan kelola informasi event teknologi.',
                 style: TextStyle(fontSize: 13, color: Colors.black54),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
 
-              // STATUS KONEKSI
-              Consumer<PostProvider>(
-                builder: (context, provider, _) {
-                  return Row(
-                    children: [
-                      ConnectionStatus(isOnline: provider.isOnline),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: provider.isLoading
-                            ? null
-                            : () => provider.loadPosts(),
-                        icon: provider.isLoading
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.refresh),
-                        tooltip: 'Perbarui data API',
-                      ),
-                    ],
-                  );
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              // MENU TAMBAHAN
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: openAddPost,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Tambah Informasi'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6558D3),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+              // TOMBOL TAMBAH EVENT
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: openAddEvent,
+                  icon: const Icon(Icons.add_circle_outline),
+                  label: const Text(
+                    'Tambah Event',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6558D3),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  IconButton(
-                    onPressed: openCacheStatus,
-                    icon: const Icon(Icons.storage),
-                    tooltip: 'Status Cache',
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF6558D3),
-                      padding: const EdgeInsets.all(14),
-                    ),
-                  ),
-                ],
+                ),
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 10),
 
+              // NAVIGASI KE DATA JSONPLACEHOLDER
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: openPlaceholderPosts,
+                  icon: const Icon(Icons.cloud_download_outlined, size: 18),
+                  label: const Text('Lihat Placeholder Posts'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF6558D3),
+                    backgroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    side: const BorderSide(color: Color(0xFF6558D3)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // PENCARIAN EVENT
               TextField(
                 controller: _searchController,
                 onChanged: (value) {
@@ -200,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 28),
 
+              // EVENT UNGGULAN
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(22),
@@ -236,9 +192,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     const SizedBox(height: 16),
 
-                    const Text(
-                      'Seminar Teknologi AI 2026',
-                      style: TextStyle(
+                    Text(
+                      events.isNotEmpty
+                          ? events.first.title
+                          : 'Belum Ada Event',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 21,
                         fontWeight: FontWeight.bold,
@@ -248,27 +206,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 8),
 
                     const Text(
-                      'Jelajahi inovasi AI dan masa depan teknologi.',
+                      'Jelajahi inovasi dan kegiatan teknologi menarik.',
                       style: TextStyle(color: Colors.white70, fontSize: 13),
                     ),
 
                     const SizedBox(height: 18),
 
                     ElevatedButton(
-                      onPressed: () {
-                        final eventUnggulan = events.first;
-
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DetailScreen(
-                              event: eventUnggulan,
-                              namaEvent: eventUnggulan['title'].toString(),
-                              hargaEvent: eventUnggulan['price'].toString(),
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: events.isEmpty
+                          ? null
+                          : () {
+                              openEventDetail(events.first);
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: const Color(0xFF6558D3),
@@ -288,124 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 28),
 
-              const Text(
-                'Data API / Cache',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF20243A),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Consumer<PostProvider>(
-                builder: (context, provider, _) {
-                  if (provider.isLoading && provider.posts.isEmpty) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(),
-                      ),
-                    );
-                  }
-
-                  if (provider.errorMessage != null) {
-                    final cacheMessage =
-                        provider.errorMessage!.contains('cache') ||
-                        provider.errorMessage!.contains('lokal');
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: cacheMessage
-                                ? Colors.orange.shade50
-                                : Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            provider.errorMessage!,
-                            style: TextStyle(
-                              color: cacheMessage
-                                  ? Colors.orange.shade900
-                                  : Colors.red.shade900,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-              Consumer<PostProvider>(
-                builder: (context, provider, _) {
-                  if (provider.posts.isEmpty) {
-                    return const Text(
-                      'Belum ada data. Tarik data melalui tombol refresh.',
-                      style: TextStyle(color: Colors.black54),
-                    );
-                  }
-                  return Column(
-                    children: provider.posts.take(10).map((post) {
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: const Color(0xFFEFEDFF),
-                              child: Text(
-                                '${post.id}',
-                                style: const TextStyle(
-                                  color: Color(0xFF6558D3),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    post.title,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    post.body,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.black54,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 28),
-
+              // KATEGORI EVENT
               const Text(
                 'Kategori Event',
                 style: TextStyle(
@@ -453,6 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 28),
 
+              // UPCOMING EVENTS
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -473,31 +306,66 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 16),
 
-              if (filteredEvents.isEmpty)
+              // LOADING EVENT
+              if (eventProvider.isLoading && events.isEmpty)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              // ERROR EVENT
+              else if (eventProvider.errorMessage != null && events.isEmpty)
+                Center(
+                  child: Column(
+                    children: [
+                      Text(eventProvider.errorMessage!),
+                      TextButton(
+                        onPressed: () {
+                          eventProvider.loadEvents();
+                        },
+                        child: const Text('Coba Lagi'),
+                      ),
+                    ],
+                  ),
+                )
+              // EVENT KOSONG
+              else if (filteredEvents.isEmpty)
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.all(30),
                     child: Text('Event tidak ditemukan.'),
                   ),
-                ),
+                )
+              // DAFTAR EVENT
+              else
+                ...filteredEvents.map((event) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      EventCard(
+                        event: _eventToMap(event),
+                        onDetailPressed: () {
+                          openEventDetail(event);
+                        },
+                      ),
 
-              ...filteredEvents.map((event) {
-                return EventCard(
-                  event: event,
-                  onDetailPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => DetailScreen(
-                          event: event,
-                          namaEvent: event['title'].toString(),
-                          hargaEvent: event['price'].toString(),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8, bottom: 12),
+                        child: TextButton.icon(
+                          onPressed: () {
+                            openEditEvent(event);
+                          },
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Edit Event'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF6558D3),
+                          ),
                         ),
                       ),
-                    );
-                  },
-                );
-              }),
+                    ],
+                  );
+                }),
             ],
           ),
         ),
@@ -505,57 +373,55 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  @override
-  void initState() {
-    super.initState();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<PostProvider>().loadPosts();
-    });
+  // KONVERSI ENTITY EVENT KE MAP
+  Map<String, dynamic> _eventToMap(Event event) {
+    return {
+      'id': event.id,
+      'title': event.title,
+      'category': event.category,
+      'price': event.price,
+      'status': event.status,
+      'date': event.date,
+      'location': event.location,
+      'image': event.image,
+    };
   }
 
-  void openAddPost() {
+  // NAVIGASI DETAIL EVENT
+  void openEventDetail(Event event) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => AddPostScreen(
-          onSubmit: (title, body) {
-            return context.read<PostProvider>().addPost(
-              title: title,
-              body: body,
-            );
-          },
+        builder: (context) => DetailScreen(
+          event: _eventToMap(event),
+          namaEvent: event.title,
+          hargaEvent: event.price,
         ),
       ),
     );
   }
 
-  void openCacheStatus() {
+  // NAVIGASI TAMBAH EVENT
+  void openAddEvent() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) {
-          return Consumer<PostProvider>(
-            builder: (context, provider, child) {
-              return CacheStatusScreen(
-                isOnline: provider.isOnline,
-                cachedPostsCount: provider.cachedPostsCount,
-                pendingPostsCount: provider.pendingPostsCount,
-                lastSync: provider.lastSync,
-              );
-            },
-          );
-        },
-      ),
+      MaterialPageRoute(builder: (context) => const AddEditEventScreen()),
     );
   }
 
-  void showDetailMessage(String title) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Halaman detail "$title" akan dibuat selanjutnya.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+  // NAVIGASI EDIT EVENT
+  void openEditEvent(Event event) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => AddEditEventScreen(event: event)),
+    );
+  }
+
+  // NAVIGASI DATA JSONPLACEHOLDER
+  void openPlaceholderPosts() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PlaceholderPostsScreen()),
     );
   }
 }
