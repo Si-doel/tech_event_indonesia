@@ -21,19 +21,19 @@ void main() {
       create: (_) =>
           PostProvider(repository: repository, localDataSource: localDataSource)
             ..initialize(),
-      child: const TechEventApp(),
+      child: const SmartCatalogApp(),
     ),
   );
 }
 
-class TechEventApp extends StatelessWidget {
-  const TechEventApp({super.key});
+class SmartCatalogApp extends StatelessWidget {
+  const SmartCatalogApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'TechEvent Indonesia',
+      title: 'SmartCatalog',
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6558D3)),
