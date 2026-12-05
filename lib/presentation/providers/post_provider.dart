@@ -13,7 +13,7 @@ class PostProvider extends ChangeNotifier {
   final Connectivity connectivity;
 
   PostProvider({
-    required this.repository,
+    required this.repository, 
     PostLocalDataSource? localDataSource,
     Connectivity? connectivity,
   }) : localDataSource = localDataSource ?? PostLocalDataSource(),
