@@ -22,7 +22,7 @@ class DetailScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5F7FB),
-        title: const Text(
+        title: const Text( 
           'Detail Event',
           style: TextStyle(
             fontWeight: FontWeight.bold,
